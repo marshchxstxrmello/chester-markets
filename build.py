@@ -99,7 +99,9 @@ def build(src, out, only=None):
     kx = ROOT / "vendor/katex"                       # LaTeX renderer, copied so pages work offline
     if kx.is_dir():
         shutil.copytree(kx, out / "assets/katex", dirs_exist_ok=True)
-    built = dt.datetime.now().strftime("%d %b %Y %H:%M")
+    # "built" = newest edit among notes + template, so rebuilding unchanged notes yields identical files (no empty commits)
+    stamp = max([ROOT / "template.html"] + [x for pg in pages for x in (pg[0], pg[4])], key=lambda f: f.stat().st_mtime)
+    built = dt.datetime.fromtimestamp(stamp.stat().st_mtime).strftime("%d %b %Y %H:%M")
     nav = "".join(f'<a href="{h}">{html.escape(t)}</a>' for t, h in NAV)
 
     for p, meta, body, href, srcp in pages:
