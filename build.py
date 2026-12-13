@@ -18,7 +18,7 @@ from pathlib import Path
 HOME = Path.home()
 VAULT = HOME / "Documents/Obsidian Vault"
 ROOT = Path(__file__).resolve().parent
-SITE = "Bond Notes"                     # header wordmark (do not use Spark's asterisk logo)
+SITE = "Chester Markets Primer"                     # header wordmark (do not use Spark's asterisk logo)
 NAV = [("Index", "index.html")]          # extra header links
 
 
