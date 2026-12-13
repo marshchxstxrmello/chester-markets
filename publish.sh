@@ -1,6 +1,6 @@
 #!/bin/bash
 # Rebuild every Spark page from Obsidian and push it live (GitHub -> Vercel redeploys automatically).
-# Usage: ~/spark-pages/publish.sh ["commit message"]
+# Usage: ~/chester-markets/publish.sh ["commit message"]
 set -euo pipefail
 cd "$(dirname "$0")"
 /usr/bin/python3 build.py

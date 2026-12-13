@@ -2,14 +2,14 @@
 """Build Spark-styled interactive pages from Obsidian notes.
 
 Content store : ~/Documents/Obsidian Vault/Spark Pages/*.md  (one note = one page)
-Template      : ~/spark-pages/template.html                   (design = Spark - Glossary guideline)
-Output        : ~/spark-pages/out/{slug}.html + index.html
+Template      : ~/chester-markets/template.html                   (design = Spark - Glossary guideline)
+Output        : ~/chester-markets/out/{slug}.html + index.html
 
 Pointer pages: a note in Spark Pages/ may set `source_note: "[[Other Note]]"` (or a vault-relative path).
 The page body then comes from that note (edit it where it lives), while the pointer's own frontmatter
 (title, lede, category, ...) overrides the source's. `updated` defaults to the source file's modified date.
 
-Usage:  /usr/bin/python3 ~/spark-pages/build.py [--src DIR] [--out DIR] [--only NOTE.md]
+Usage:  /usr/bin/python3 ~/chester-markets/build.py [--src DIR] [--out DIR] [--only NOTE.md]
 Stdlib only (no markdown/yaml packages needed): markdown is rendered in the browser by the template.
 """
 import argparse, datetime as dt, html, json, re, shutil
