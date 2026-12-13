@@ -9,6 +9,9 @@ Pointer pages: a note in Spark Pages/ may set `source_note: "[[Other Note]]"` (o
 The page body then comes from that note (edit it where it lives), while the pointer's own frontmatter
 (title, lede, category, ...) overrides the source's. `updated` defaults to the source file's modified date.
 
+Sections: the subfolder a note sits in (Spark Pages/Rates/...) is its index section (order: SECTIONS).
+Numbering: `chapter:` (pointer note, else source note) -> shown as "3. Title"; pages sort by chapter, then title.
+
 Usage:  /usr/bin/python3 ~/chester-markets/build.py [--src DIR] [--out DIR] [--only NOTE.md]
 Stdlib only (no markdown/yaml packages needed): markdown is rendered in the browser by the template.
 """
@@ -20,6 +23,7 @@ VAULT = HOME / "Documents/Obsidian Vault"
 ROOT = Path(__file__).resolve().parent
 SITE = "Chester Markets Primer"                     # header wordmark (do not use Spark's asterisk logo)
 NAV = [("Index", "index.html")]          # extra header links
+SECTIONS = ["FX", "Rates", "Crypto"]     # index sections, in order = subfolders of Spark Pages/ (others are appended)
 
 
 def slugify(s):
@@ -85,13 +89,22 @@ def build(src, out, only=None):
                 shutil.rmtree(old) if old.is_dir() else old.unlink()
     (out / "assets").mkdir(exist_ok=True)
     tpl = (ROOT / "template.html").read_text(encoding="utf-8")
-    notes = sorted(p for p in src.glob("*.md") if not p.name.startswith("_"))
+    notes = sorted(p for p in src.rglob("*.md")
+                   if not any(part.startswith(("_", ".")) for part in p.relative_to(src).parts))
     pages = []
     for p in notes:
         meta, body, srcp = load_page(p)
         if meta.get("publish", "true").lower() == "false":
             continue
+        rel = p.relative_to(src).parts
+        meta["section"] = rel[0] if len(rel) > 1 else "Other"
+        ch = str(meta.get("chapter", "")).strip()
+        if ch and not meta.get("title", "").startswith(ch + "."):
+            meta["title"] = f"{ch}. {meta.get('title', p.stem)}"
         pages.append((p, meta, body, slugify(p.stem) + ".html", srcp))
+    dupes = {h for *_, h, _ in pages if sum(1 for *_, h2, _ in pages if h2 == h) > 1}
+    if dupes:
+        raise SystemExit(f"error: two notes share a file name -> {sorted(dupes)}; rename one")
     links = {}
     for p, _, _, href, srcp in pages:              # [[Page]] and [[Source note]] both resolve
         links[p.stem] = href
@@ -122,10 +135,26 @@ def build(src, out, only=None):
         print(f"built  {href:40s} {len(page)/1024:6.1f} KB  ({srcp.relative_to(VAULT) if VAULT in srcp.parents else p.name})")
 
     # index page = itself a note rendered with the same template
-    rows = "\n".join(f"| [[{p.stem}]] | {m.get('lede','').replace('|', '/')} | {m.get('updated','')} |" for p, m, _, _, _ in pages)
+    def chap_key(pg):
+        ch = str(pg[1].get("chapter", ""))
+        try:
+            return (0, float(ch), pg[1].get("title", ""))
+        except ValueError:
+            return (1, 0, pg[1].get("title", pg[0].stem).lower())
+    order = SECTIONS + sorted({m["section"] for _, m, *_ in pages} - set(SECTIONS))
+    parts = []
+    for n, sec in enumerate(order, 1):
+        grp = sorted((pg for pg in pages if pg[1]["section"] == sec), key=chap_key)
+        parts.append(f"## {n}. {sec}")
+        if not grp:
+            parts.append("*No pages yet.*\n")
+            continue
+        rows = "\n".join(f"| [{m.get('title', p.stem).replace('|', '/')}]({href}) | {m.get('lede','').replace('|', '/')} | {m.get('updated','')} |"
+                         for p, m, _, href, _ in grp)
+        parts.append(f"| Page | Summary | Updated |\n|---|---|---|\n{rows}\n")
     idx = {"name": "Index", "links": links, "images": {}, "built": built, "path": str(src),
            "meta": {"title": SITE, "category": "Index", "lede": f"{len(pages)} pages, rebuilt from Obsidian."},
-           "body": f"## All pages\n| Page | Summary | Updated |\n|---|---|---|\n{rows}\n"}
+           "body": "\n".join(parts)}
     (out / "index.html").write_text(tpl.replace("{{TITLE}}", SITE).replace("{{SITE}}", SITE).replace("{{NAV}}", nav)
                                     .replace("{{DATA}}", json.dumps(idx, ensure_ascii=False).replace("</", "<\\/")), encoding="utf-8")
     print(f"built  index.html ({len(pages)} pages)")
